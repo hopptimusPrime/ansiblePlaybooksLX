@@ -1,0 +1,24 @@
+---
+- hosts: ubuntu
+  become: true
+  become_user: root
+  tasks:
+    - name: Update apt repo and cache on systems with apt
+      apt: update_cache=yes force_apt_get=yes cache_valid_time=4800
+
+    - name: Upgrade packages on servers
+      apt: upgrade=dist force_apt_get=yes
+
+    - name: Do we need to reboot?
+      register: reboot_required_file
+      stat: path=/var/run/reboot-required
+
+    - name: Reboot server if there was a kernel update
+      reboot:
+        msg: "Rebooting server because kernel was updated"
+        connect_timeout: 5
+        reboot_timeout: 300
+        pre_reboot_delay: 0
+        post_reboot_delay: 30
+        test_command: uptime
+      when: reboot_required_file.stat.exists
