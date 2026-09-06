@@ -1,0 +1,14 @@
+---
+- name: Prune unused Docker images
+  hosts: all
+  become: yes
+  tasks:
+    - name: Prune dangling images
+      docker_image:
+        prune: yes
+        dangling: yes
+
+    - name: Prune all unused images
+      command: docker image prune -a -f
+      args:
+        warn: false

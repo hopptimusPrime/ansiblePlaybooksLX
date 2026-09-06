@@ -1,0 +1,26 @@
+---
+- name: Create users and deploy SSH keys
+  hosts: all
+  become: yes
+  vars:
+    users:
+      - name: alice
+        key: "{{ lookup('file', '~/.ssh/alice.pub') }}"
+      - name: bob
+        key: "{{ lookup('file', '~/.ssh/bob.pub') }}"
+      - name: carol
+        key: "{{ lookup('file', '~/.ssh/carol.pub') }}"
+  tasks:
+    - name: Create user accounts
+      user:
+        name: "{{ item.name }}"
+        state: present
+        shell: /bin/bash
+      loop: "{{ users }}"
+
+    - name: Add SSH authorized keys
+      authorized_key:
+        user: "{{ item.name }}"
+        key: "{{ item.key }}"
+        state: present
+      loop: "{{ users }}"

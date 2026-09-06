@@ -1,0 +1,43 @@
+---
+- name: Collect history files from all hosts
+	hosts: all
+	gather_facts: false
+	become: true
+	vars:
+		history_staging_dir: /tmp/ansible-history
+	tasks:
+		- name: Create the local staging directory
+			ansible.builtin.file:
+				path: "{{ history_staging_dir }}"
+				state: directory
+				mode: '0755'
+			delegate_to: localhost
+			become: false
+
+		- name: Read the remote history file
+			ansible.builtin.slurp:
+				src: /home/loop/.history
+			register: history_file
+
+		- name: Stage the history file locally
+			ansible.builtin.copy:
+				content: "{{ history_file.content | b64decode }}"
+				dest: "{{ history_staging_dir }}/{{ inventory_hostname }}"
+				mode: '0644'
+			delegate_to: localhost
+			become: false
+
+- name: Combine all history files
+	hosts: localhost
+	connection: local
+	gather_facts: false
+	vars:
+		history_staging_dir: /tmp/ansible-history
+		combined_history_file: /tmp/combined-history
+	tasks:
+		- name: Assemble the collected history files
+			ansible.builtin.assemble:
+				src: "{{ history_staging_dir }}"
+				dest: "{{ combined_history_file }}"
+				delimiter: "\n"
+				mode: '0644'
