@@ -13,8 +13,8 @@
 
     - name: Run a specific shell script (if it exists)
       shell: |
-        if [ -f "/home/loop/CODE/ANS/ansiblePlaybooksLX/synchMe.sh" ]; then
-          /home/loop/CODE/ANS/ansiblePlaybooksLX/synchMe.sh
+        if [ -f "/home/path/to/myshell.sh" ]; then
+          /home/path/to/myshell.sh
         else
           echo "synchMe.sh not found"
         fi
