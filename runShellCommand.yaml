@@ -1,0 +1,26 @@
+---
+- name: Run Shell Command on Ubuntu
+  hosts: all
+  become: yes
+  tasks:
+    - name: Execute shell command
+      shell: echo "Hello from Ansible playbook"
+      register: result
+
+    - name: Display output
+      debug:
+        msg: "{{ result.stdout }}"
+
+    - name: Run a specific shell script (if it exists)
+      shell: |
+        if [ -f "/home/loop/CODE/ANS/ansiblePlaybooksLX/synchMe.sh" ]; then
+          /home/loop/CODE/ANS/ansiblePlaybooksLX/synchMe.sh
+        else
+          echo "synchMe.sh not found"
+        fi
+      register: script_result
+      ignore_errors: yes
+
+    - name: Display script output
+      debug:
+        msg: "{{ script_result.stdout }}"

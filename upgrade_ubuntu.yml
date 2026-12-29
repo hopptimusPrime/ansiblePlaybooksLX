@@ -1,0 +1,21 @@
+---
+- name: Upgrade Ubuntu Servers
+  hosts: ubuntu_servers
+  become: yes
+  tasks:
+    - name: Update package cache
+      apt:
+        update_cache: yes
+      tags: update
+
+    - name: Perform distribution upgrade
+      apt:
+        name: "*"
+        state: latest
+        upgrade: dist
+      tags: upgrade
+
+    - name: Clean package cache
+      apt:
+        autoclean: yes
+      tags: cleanup
