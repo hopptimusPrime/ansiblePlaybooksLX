@@ -47,8 +47,6 @@
 
     - name: Perform distribution upgrade
       ansible.builtin.apt:
-        name: "*"
-        state: latest
         upgrade: dist
       tags: upgrade
 
