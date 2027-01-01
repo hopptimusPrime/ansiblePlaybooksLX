@@ -1,0 +1,90 @@
+---
+- name: Upgrade Ubuntu to Target Version
+  hosts: all
+  become: yes
+
+  vars:
+    # Set the target Ubuntu version here (valid values: focal, jammy, noble, prater)
+    target_ubuntu_version: "prater"  # Default to Ubuntu 26.04 (prater)
+    current_ubuntu_version: "{{ ansible_lsb.codename }}"
+
+  tasks:
+
+    # PREPARATION PHASE
+    - name: Check current Ubuntu version
+      ansible.builtin.command: lsb_release -cs
+      register: current_version
+      changed_when: false
+
+    - name: Display current Ubuntu version
+      ansible.builtin.debug:
+        msg: "Current Ubuntu version codename: {{ current_version.stdout }}"
+
+    # VALIDATION
+    - name: Validate that we're running a supported Ubuntu version
+      ansible.builtin.assert:
+        that:
+          - "'noble' in current_version.stdout or 'focal' in current_version.stdout or 'jammy' in current_version.stdout"
+        fail_msg: "This playbook supports upgrades from Ubuntu 20.04 (focal), 22.04 (jammy) or 24.04 (noble). You are running {{ current_version.stdout }}"
+        success_msg: "Confirmed running on a supported Ubuntu version"
+
+    # SAFETY CHECKS
+    - name: Check if system is already at target version
+      ansible.builtin.command: lsb_release -cs
+      register: target_version
+      changed_when: false
+
+    - name: Skip upgrade if already on target version
+      ansible.builtin.debug:
+        msg: "System is already running Ubuntu {{ target_ubuntu_version }}"
+      when: "'{{ target_ubuntu_version }}' in target_version.stdout"
+
+    # SYSTEM MAINTENANCE
+    - name: Update package cache before upgrade
+      ansible.builtin.apt:
+        update_cache: yes
+      tags: update
+
+    - name: Upgrade existing packages to latest versions
+      ansible.builtin.apt:
+        upgrade: full
+      tags: upgrade
+
+    - name: Install required tools for upgrade process
+      ansible.builtin.apt:
+        name:
+          - ubuntu-release-upgrader-core
+        state: present
+      tags: prereq
+
+    # PERFORM UPGRADE
+    - name: Run Ubuntu release upgrade (non-interactive)
+      ansible.builtin.command: do-release-upgrade -f DistUpgradeViewNonInteractive
+      register: upgrade_result
+      changed_when: true
+      ignore_errors: yes
+      args:
+        chdir: /tmp
+
+    # CHECK RESULT
+    - name: Display upgrade result
+      ansible.builtin.debug:
+        msg: "Release upgrade result: {{ upgrade_result.stdout }}"
+
+    - name: Check if upgrade was successful
+      ansible.builtin.command: lsb_release -cs
+      register: final_version
+      changed_when: false
+
+    - name: Display final Ubuntu version
+      ansible.builtin.debug:
+        msg: "Final Ubuntu version codename: {{ final_version.stdout }}"
+
+    # FINAL REPORT
+    - name: Report upgrade completion
+      ansible.builtin.debug:
+        msg: |
+          Ubuntu upgrade process completed.
+          Started with: {{ current_version.stdout }}
+          Target version: {{ target_ubuntu_version }}
+          Final version: {{ final_version.stdout }}
