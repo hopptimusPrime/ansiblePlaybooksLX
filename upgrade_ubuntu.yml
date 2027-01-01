@@ -2,20 +2,57 @@
 - name: Upgrade Ubuntu Servers
   hosts: all
   become: yes
+
   tasks:
+
+    # DIAGNOSTICS
+    - name: Confirm root access
+      ansible.builtin.command: id
+      register: root_check
+      changed_when: false
+
+    - name: Check APT directory permissions
+      ansible.builtin.command: ls -ld /var/lib/apt/lists
+      register: apt_permissions
+      changed_when: false
+
+    - name: Check for running APT processes
+      ansible.builtin.shell: ps aux | grep -E '[a]pt|[d]pkg'
+      register: apt_processes
+      changed_when: false
+      failed_when: false
+
+    - name: Run APT update directly
+      ansible.builtin.command: apt-get update
+      register: apt_update
+      changed_when: false
+      failed_when: false
+
+    - name: Display diagnostic results
+      ansible.builtin.debug:
+        msg:
+          - "ROOT: {{ root_check.stdout }}"
+          - "PERMISSIONS: {{ apt_permissions.stdout }}"
+          - "APT PROCESSES: {{ apt_processes.stdout }}"
+          - "APT RETURN CODE: {{ apt_update.rc }}"
+          - "APT STDOUT: {{ apt_update.stdout }}"
+          - "APT STDERR: {{ apt_update.stderr }}"
+
+    # NORMAL OPERATIONS
+
     - name: Update package cache
-      apt:
+      ansible.builtin.apt:
         update_cache: yes
       tags: update
 
     - name: Perform distribution upgrade
-      apt:
+      ansible.builtin.apt:
         name: "*"
         state: latest
         upgrade: dist
       tags: upgrade
 
     - name: Clean package cache
-      apt:
+      ansible.builtin.apt:
         autoclean: yes
       tags: cleanup
